@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Arayüz Simülasyonu</title>
+    <style>
+        /* Tüm Ekranların Temel CSS Ayarları */
+        body {
+            background: linear-gradient(to bottom, #ffffff 0%, #e2efff 70%, #9bc5ff 100%);
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100vh;
+            overflow: hidden;
+            align-items: center;
+        }
+
+        /* Üst bar */
+        .ust-bar {
+            width: 90%;
+            max-width: 450px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            color: #1f1f1f;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .menu-ikonu {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Ortadaki alan */
+        .orta-alan {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            padding-bottom: 50px;
+        }
+
+        .gemini-yildiz {
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #fff 10%, transparent 60%),
+                        linear-gradient(45deg, #ffbc00, #ff0055, #0088ff, #00ffaa);
+            clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+            margin-bottom: 25px;
+            animation: parlama 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes parlama {
+            0% { transform: scale(1); filter: drop-shadow(0 0 5px #0088ff); }
+            100% { transform: scale(1.1); filter: drop-shadow(0 0 15px #ff0055); }
+        }
+
+        .karasılama-yazisi {
+            font-size: 28px;
+            color: #1f1f1f;
+            font-weight: 400;
+            margin: 0;
+            max-width: 320px;
+            line-height: 1.4;
+        }
+
+        /* Alt taraftaki arama çubuğu */
+        .alt-alan {
+            width: 90%;
+            max-width: 420px;
+            margin-bottom: 25px;
+        }
+
+        .arama-cubugu {
+            background-color: #ffffff;
+            border-radius: 30px;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border: 1px solid #e0e0e0;
+        }
+
+        .sol-kisin {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .arti-butonu {
+            color: #444746;
+            font-size: 24px;
+            cursor: pointer;
+            font-weight: 300;
+        }
+
+        .girdi-alani {
+            border: none;
+            outline: none;
+            font-size: 16px;
+            color: #1f1f1f;
+            width: 180px;
+            background: transparent;
+        }
+
+        .sag-ikonlar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mikrofon, .ses-dalga {
+            font-size: 20px;
+            cursor: pointer;
+            color: #444746;
+        }
+
+        .ses-dalga-kutusu {
+            background-color: #d3e3fd;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ORTAK PENCERE TASARIMLARI (Giriş, Kayıt ve Karar Ekranları İçin) */
+        .giris-kapsayici {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            background: linear-gradient(to bottom, #ffffff, #e2efff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: all 0.4s ease;
+        }
+
+        .giris-kutusu {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            text-align: center;
+            width: 290px;
+            border: 1px solid #d3e3fd;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .giris-yildiz {
+            width: 40px; height: 40px;
+            background: linear-gradient(45deg, #0088ff, #ff0055);
+            clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+            margin-bottom: 12px;
+        }
+
+        .giris-kutusu h2 {
+            color: #1f1f1f; margin: 0 0 15px 0; font-weight: 500; font-size: 20px;
+        }
+
+        .giris-kutusu input {
+            width: 90%;
+            padding: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #ccdfff;
+            border-radius: 10px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .giris-kutusu button {
+            width: 100%;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="kararEkranı" class="giris-kapsayici">
+        <div class="giris-kutusu">
+            <div class="giris-yildiz"></div>
+            <h2>cebarniNazmi'ye Hoş Geldin</h2>
+            <p style="color: #5f6368; font-size: 14px; margin: 0 0 20px 0;">Devam etmek için bir yöntem seçin</p>
+            
+            <button onclick="hesapOlusturmayaGit()" style="background-color: #0088ff; margin-bottom: 12px;">Hesap Oluştur</button>
+            <button onclick="varsayilanGirisYap()" style="background-color: #f1f3f4; color: #1f1f1f; border: 1px solid #dadce0;">Varsayılan Hesapla Giriş Yap</button>
+        </div>
+    </div>
+
+
+    <div id="girisEkranı" class="giris-kapsayici" style="display: none;">
+        <div class="giris-kutusu">
+            <div class="giris-yildiz"></div>
+            <h2>cebarniNazmi Giriş</h2>
+            <input type="text" id="kullaniciAdiGiris" placeholder="Hesap İsmi">
+            <input type="password" placeholder="Şifre (İsteğe bağlı)">
+            <button onclick="sistemeGirisYap()" style="background-color: #0088ff;">Giriş Yap</button>
+        </div>
+    </div>
+
+
+    <div id="kayitEkrani" class="giris-kapsayici" style="display: none;">
+        <div class="giris-kutusu" style="padding: 20px;">
+            <div class="giris-yildiz" style="background: linear-gradient(45deg, #00ffaa, #0088ff); width: 35px; height: 35px;"></div>
+            <h2 style="font-size: 18px; margin-bottom: 12px;">Yeni Hesap Oluştur</h2>
+            
+            <input type="text" id="yeniKullaniciAdi" placeholder="İsim">
+            <input type="text" id="yeniSoyadi" placeholder="Soyadı">
+            <input type="email" id="yeniEposta" placeholder="E-posta Adresi">
+            <input type="password" id="yeniSifre" placeholder="Şifre">
+            <input type="password" id="yeniSifreOnay" placeholder="Şifre Onayla">
+            
+            <div style="width: 96%; text-align: left; margin-bottom: 12px;">
+                <label style="color: #1f1f1f; font-size: 13px; font-weight: 500; display: block; margin-bottom: 4px;">Cinsiyet:</label>
+                <select id="yeniCinsiyet" style="width: 100%; padding: 8px; border: 1px solid #ccdfff; border-radius: 10px; outline: none; background: white; font-size: 14px;">
+                    <option value="Belirtilmemiş">Seçiniz</option>
+                    <option value="Erkek">Erkek</option>
+                    <option value="Kadın">Kadın</option>
+                </select>
+            </div>
+            
+            <button onclick="kaydiTamamla()" style="background-color: #00ffaa; color: #1f1f1f;">Hesabı Oluştur 🚀</button>
+        </div>
+    </div>
+
+
+    <div class="ust-bar">
+        <div class="menu-ikonu" onclick="sohbetiKaydet()">☰</div>
+        <div>cebarniNazmi flash 1.5 ▾</div>
+        <div style="font-size: 20px; cursor: pointer;">✏️</div>
+    </div>
+
+    <div class="orta-alan">
+        <div class="gemini-yildiz"></div>
+        <h1 class="karasılama-yazisi" id="karsilamaYazisi">Ne sormak istersin?</h1>
+    </div>
+
+    <div class="alt-alan">
+        <div class="arama-cubugu">
+            <div class="sol-kisin">
+                <span class="arti-butonu" onclick="tıklandı('+')">+</span>
+                <input type="text" class="girdi-alani" placeholder="CembarniN'ye sorun" id="mesajKutusu">
+            </div>
+            <div class="sag-ikonlar">
+                <span class="mikrofon" onclick="tıklandı('Mikrofon')">🎤</span>
+                <div class="ses-dalga-kutusu" onclick="tıklandı('Ses Dalgası')">
+                    <span class="ses-dalga">📊</span>
+                </div>
+                <button id="gonderButonu" onclick="butondanGonder()" style="background: #0088ff; color: white; border: none; border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; padding-left: 5px; transition: background 0.2s;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Karar Ekranından -> "Varsayılan Hesapla Giriş" Ekranına Geçiş
+        function varsayilanGirisYap() {
+            document.getElementById("kararEkranı").style.opacity = "0";
+            setTimeout(function() {
+                document.getElementById("kararEkranı").style.display = "none";
+                
+                const giris = document.getElementById("girisEkranı");
+                giris.style.display = "flex";
+                giris.style.opacity = "0";
+                setTimeout(function() { giris.style.opacity = "1"; }, 50);
+                
+                // Varsayılan ismi otomatik yerleştir
+                document.getElementById("kullaniciAdiGiris").value = "Nazmiefe2";
+            }, 400);
+        }
+
+        // 2. Varsayılan Giriş Ekranından -> Ana Yapay Zeka Ekranına Geçiş
+        function sistemeGirisYap() {
+            let isim = document.getElementById("kullaniciAdiGiris").value;
+            if (isim.trim() !== "") {
+                document.getElementById("karsilamaYazisi").innerHTML = "Ne sormak istersin, " + isim + "?";
+                document.getElementById("girisEkranı").style.opacity = "0";
+                setTimeout(function() { document.getElementById("girisEkranı").style.display = "none"; }, 400);
+            } else {
+                alert("Lütfen hesap ismini boş bırakmayın!");
+            }
+        }
+
+        // 3. Karar Ekranından -> "Hesap Oluştur" Ekranına Geçiş
+        function hesapOlusturmayaGit() {
+            document.getElementById("kararEkranı").style.opacity = "0";
+            setTimeout(function() {
+                document.getElementById("kararEkranı").style.display = "none";
+                
+                const kayit = document.getElementById("kayitEkrani");
+                kayit.style.display = "flex";
+                kayit.style.opacity = "0";
+                setTimeout(function() { kayit.style.opacity = "1"; }, 50);
+            }, 400);
+        }
+
+                // 4. Kayıt Formunu Tamamlayıp -> Ana Yapay Zeka Ekranına Geçiş (Hatasız Sürüm)
+        function kaydiTamamla() {
+            // Tüm kutulardaki verileri hatasız şekilde çekiyoruz
+            let ad = document.getElementById("yeniKullaniciAdi").value;
+            let soyad = document.getElementById("yeniSoyadi").value;
+            let sifre = document.getElementById("yeniSifre").value;
+            let sifreOnay = document.getElementById("yeniSifreOnay").value;
+            
+            // İŞTE EKSİK OLAN VE ÇÖKMEYE NEDEN OLAN SATIRI BURAYA EKLEDİK:
+            let cinsiyet = document.getElementById("yeniCinsiyet").value;
+            
+            // İsim alanının boş olup olmadığını kontrol ediyoruz
+            if (ad.trim() !== "") {
+                // Şifre kontrolü
+                if (sifre !== sifreOnay) {
+                    alert("Şifreler uyuşmuyor!");
+                    return;
+                }
+                
+                // Ad ve Soyadı birleştirip ekrana yazdırıyoruz
+                let tamIsim = ad + " " + soyad;
+                document.getElementById("karsilamaYazisi").innerHTML = "Ne sormak istersin, " + tamIsim + "?";
+                
+                // Kayıt ekranını tatlı bir efektle kapatıyoruz
+                document.getElementById("kayitEkrani").style.opacity = "0";
+                setTimeout(function() {
+                    document.getElementById("kayitEkrani").style.display = "none";
+                    // Cinsiyete göre küçük bir selamlama mesajı da verebiliriz!
+                    alert("Hesabınız başarıyla oluşturuldu!\nHoş geldin: " + tamIsim + "\nCinsiyet: " + cinsiyet);
+                }, 400);
+            } else {
+                alert("Lütfen İsim alanını doldurunuz!");
+            }
+        }
+
+    </script>
+    <script>         // ==================== ÖĞRETİCİ ÇARPIM TABLOSU BEYNİ ====================
+        function cebarniNazmiCevapVer(kullaniciMesaji) {
+            let mesaj = kullaniciMesaji.toLowerCase().trim();
+            let botCevabi = "";
+
+            // --- 1. ÖZELLİK: TÜM ÇARPIM TABLOSUNU ÖĞRETME MODU ---
+            // Kullanıcı "5 çarpım tablosu", "3ler tablosunu öğret" gibi bir şey yazarsa devreye girer
+            if (mesaj.includes("tablo") || mesaj.includes("öğret") || mesaj.includes("ler") || mesaj.includes("lar")) {
+                // Mesajın içindeki ilk sayıyı buluyoruz (Örn: "5'ler" yazdıysa 5'i alır)
+                let bulunanSayi = mesaj.match(/\d+/); 
+                
+                if (bulunanSayi) {
+                    let anaSayi = parseInt(bulunanSayi[0]);
+
+                    // Belirttiğin o devasa sınırlar içindeyse çarpım tablosu hazırlıyoruz
+                    if (anaSayi >= 1 && anaSayi <= 5000) {
+                        botCevabi = "👨‍🏫 'Harika! Bugün seninle **" + anaSayi + "'ler Çarpım Tablosunu** öğreniyoruz dostum. İşte senin için siber ders listesi:<br><br>";
+                        
+                        // Öğretmen gibi 1'den 10'a kadar alt alta listeliyor
+                        for (let i = 1; i <= 10; i++) {
+                            let tabloSonucu = anaSayi * i;
+                            botCevabi += "✨ " + anaSayi + " x " + i + " = **" + tabloSonucu + "**<br>";
+                        }
+                        
+                        botCevabi += "<br>Çarpma işleminin mantığı, sayıları ardı ardına eklemektir. Harika gidiyorsun, zihnine sağlık!'";
+                    }
+                }
+            }
+
+            // --- 2. ÖZELLİK: HER ÇEŞİT X VE ÇARPMA SORULARI HESAPLAYICI ---
+            // "1x1 kaç", "1x1 sonucu nedir?", "1x1 nedir" gibi tüm soruları yakalar
+            if (botCevabi === "" && (mesaj.includes("x") || mesaj.includes("*") || mesaj.includes("çarpı"))) {
+                
+                let temizIslem = mesaj
+                    .replace(/çarpı/g, "*")
+                    .replace(/x/g, "*")
+                    .replace(/nedir/g, "")
+                    .replace(/kaç/g, "")
+                    .replace(/sonucu/g, "")
+                    .replace(/\?/g, "")
+                    .trim();
+
+                let sayilar = temizIslem.split("*");
+                
+                if (sayilar.length === 2) {
+                    let sayi1 = parseInt(sayilar[0]);
+                    let sayi2 = parseInt(sayilar[1]);
+
+                    if (!isNaN(sayi1) && !isNaN(sayi2)) {
+                        // 1x1'den 5.000x10.000'e kadar olan muazzam siber alan kontrolü
+                        if (sayi1 >= 1 && sayi1 <= 5000 && sayi2 >= 1 && sayi2 <= 10000) {
+                            let sonuc = sayi1 * sayi2;
+                            
+                            let ogreticiMesajlar = [
+                                "🤖 'Harika bir matematik sorusu! " + sayi1 + " ile " + sayi2 + " sayısını çarptığımızda, bu sayıların birbiriyle olan siber bağından tam **" + sonuc + "** sonucunu elde ederiz. Matematik çalışmaya devam dostum!'",
+                                "✨ 'Hemen siber işlemcilerimde hesapladım! " + sayi1 + " x " + sayi2 + " işleminin sonucu **" + sonuc + "** eder. Bu iki sayıyı üst üste eklediğini hayal et, harika bir mantık değil mi?'",
+                                "⚡ 'İşte senin için öğretici siber analiz: Girdiğin " + sayi1 + " ve " + sayi2 + " sayılarının çarpımı tam olarak **" + sonuc + "** yapıyor. Sayılarla aran çok iyi, seninle gurur duyuyorum!'"
+                            ];
+                            
+                            botCevabi = ogreticiMesajlar[Math.floor(Math.random() * ogreticiMesajlar.length)];
+
+                        } else {
+                            botCevabi = "⚠️ 'Siber limitlerimizin dışına çıktık dostum! Lütfen 1x1 ile 5.000x10.000 arasında sayılar girerek beni dene.'";
+                        }
+                    }
+                }
+            }
+            
+            // --- 3. ÖZELLİK: MATEMATİK DIŞINDAKİ DİĞER SİBER CÜMLELER ---
+            if (botCevabi === "") {
+                if (mesaj === "selam" || mesaj === "merhaba" || mesaj === "sa") {
+                    botCevabi = "🤖 'Selam dostum! cebarniNazmi siber çekirdeği aktif. Bugün hangi matematik bilmecesini veya kodu çözeceğiz?'";
+                } 
+                else if (mesaj.includes("nasılsın") || mesaj.includes("durum ne")) {
+                    botCevabi = "⚡ 'Harikayım! Kendi içimde %100 siber enerjiyle doluyum. Senin için fırtına gibi hesaplamalar yapmaya hazırım!'";
+                } 
+                else if (mesaj.includes("ertürk") || mesaj.includes("bucket world")) {
+                    botCevabi = "🌍 'Ertürk simülasyonu aktif! Bakanlıklar kuruldu, siber ekosistem tıkır tıkır çalışıyor dostum!'";
+                }
+                else if (mesaj.includes("venya")) {
+                    botCevabi = "🪐 'Venya kayalık gezegeni yörüngede! Uzay simülasyonu verileri başarıyla yüklendi.'";
+                }
+                else {
+                    botCevabi = "🤔 '" + kullaniciMesaji + "' komutunu siber veritabanımda aratıyorum... Bunu yerel hafızama hemen kaydettim!";
+                }
+            }
+
+            // Yapay zeka cevabını sola yapışık balona yansıtıyoruz
+            setTimeout(function() {
+                mesajiEkranaEkle(botCevabi, "bot");
+            }, 300);
+        }
+</script>
+    <script>        // Gönderme butonuna tıklandığında çalışacak fonksiyon
+        function butondanGonder() {
+            const kutu = document.getElementById('mesajKutusu');
+            let yazilanYazi = kutu.value;
+            
+            if (yazilanYazi.trim() !== "") {
+                // Mesajı ekrana ekle (Sola yapışık ve şık sohbet düzeninde)
+                mesajiEkranaEkle(yazilanYazi, "kullanici");
+                
+                // Yapay zekaya cevaplattır
+                cebarniNazmiCevapVer(yazilanYazi);
+                
+                // Giriş kutusunu temizle
+                kutu.value = '';
+            }
+        }
+</script>
+    <script>        // ==================== 1. GİRİŞ VE SİSTEM EKRANLARI KONTROLÜ ====================
+        function varsayilanGirisYap() {
+            document.getElementById("kararEkranı").style.opacity = "0";
+            setTimeout(function() {
+                document.getElementById("kararEkranı").style.display = "none";
+                const giris = document.getElementById("girisEkranı");
+                giris.style.display = "flex";
+                giris.style.opacity = "0";
+                setTimeout(function() { giris.style.opacity = "1"; }, 50);
+                document.getElementById("kullaniciAdiGiris").value = "Nazmiefe2";
+            }, 400);
+        }
+
+        function sistemeGirisYap() {
+            let isim = document.getElementById("kullaniciAdiGiris").value;
+            if (isim.trim() !== "") {
+                document.getElementById("karsilamaYazisi").innerHTML = "Ne sormak istersin, " + isim + "?";
+                document.getElementById("girisEkranı").style.opacity = "0";
+                setTimeout(function() { document.getElementById("girisEkranı").style.display = "none"; }, 400);
+            } else {
+                alert("Lütfen hesap ismini boş bırakmayın!");
+            }
+        }
+
+        function hesapOlusturmayaGit() {
+            document.getElementById("kararEkranı").style.opacity = "0";
+            setTimeout(function() {
+                document.getElementById("kararEkranı").style.display = "none";
+                const kayit = document.getElementById("kayitEkrani");
+                kayit.style.display = "flex";
+                kayit.style.opacity = "0";
+                setTimeout(function() { kayit.style.opacity = "1"; }, 50);
+            }, 400);
+        }
+
+        function kaydiTamamla() {
+            let ad = document.getElementById("yeniKullaniciAdi").value;
+            let soyad = document.getElementById("yeniSoyadi").value;
+            let sifre = document.getElementById("yeniSifre").value;
+            let sifreOnay = document.getElementById("yeniSifreOnay").value;
+            
+            if (ad.trim() !== "") {
+                if (sifre !== sifreOnay) {
+                    alert("Şifreler uyuşmuyor!");
+                    return;
+                }
+                let tamIsim = ad + " " + soyad;
+                document.getElementById("karsilamaYazisi").innerHTML = "Ne sormak istersin, " + tamIsim + "?";
+                document.getElementById("kayitEkrani").style.opacity = "0";
+                setTimeout(function() { document.getElementById("kayitEkrani").style.display = "none"; }, 400);
+            } else {
+                alert("Lütfen İsim alanını doldurunuz!");
+            }
+        }
+
+        // ==================== 2. SOHBET BALONU EKLEME SİHİRBAZI ====================
+        function mesajiEkranaEkle(metin, gonderen) {
+            const karsilama = document.getElementById("karsilamaYazisi");
+            if (karsilama) {
+                karsilama.style.display = "none";
+            }
+
+            let sohbetAlani = document.getElementById("sohbetAkisi");
+            if (!sohbetAlani) {
+                sohbetAlani = document.createElement("div");
+                sohbetAlani.id = "sohbetAkisi";
+                sohbetAlani.style.width = "90%";
+                sohbetAlani.style.maxWidth = "420px";
+                sohbetAlani.style.overflowY = "auto";
+                sohbetAlani.style.maxHeight = "55vh";
+                sohbetAlani.style.display = "flex";
+                sohbetAlani.style.flexDirection = "column";
+                sohbetAlani.style.gap = "15px";
+                sohbetAlani.style.margin = "10px auto";
+                
+                const ortaAlan = document.querySelector(".orta-alan");
+                if (ortaAlan) {
+                    ortaAlan.appendChild(sohbetAlani);
+                } else {
+                    document.body.appendChild(sohbetAlani);
+                }
+            }
+
+            const yeniBalon = document.createElement("div");
+            yeniBalon.style.padding = "10px 14px";
+            yeniBalon.style.borderRadius = "20px";
+            yeniBalon.style.lineHeight = "1.4";
+            yeniBalon.style.maxWidth = "85%";
+
+            if (gonderen === "kullanici") {
+                yeniBalon.style.backgroundColor = "#e2efff";
+                yeniBalon.style.color = "#1f1f1f";
+                yeniBalon.style.alignSelf = "flex-end"; 
+                yeniBalon.style.fontSize = "16px";
+                yeniBalon.innerHTML = metin;
+            } else {
+                yeniBalon.style.backgroundColor = "transparent";
+                yeniBalon.style.color = "#1f1f1f";
+                yeniBalon.style.alignSelf = "flex-start"; 
+                yeniBalon.style.fontSize = "22px"; 
+                yeniBalon.style.paddingLeft = "0px"; 
+                yeniBalon.innerHTML = metin;
+            }
+
+            sohbetAlani.appendChild(yeniBalon);
+            sohbetAlani.scrollTop = sohbetAlani.scrollHeight;
+        }
+
+        // ==================== 3. ÖĞRETİCİ MATEMATİK VE YAPAY ZEKA BEYNİ ====================
+        function cebarniNazmiCevapVer(kullaniciMesaji) {
+            let mesaj = kullaniciMesaji.toLowerCase().trim();
+            let botCevabi = "";
+
+            // --- A. ÇARPIM TABLOSUNU ÖĞRETME MODU ---
+            if (mesaj.includes("tablo") || mesaj.includes("öğret") || mesaj.includes("ler") || mesaj.includes("lar")) {
+                let bulunanSayi = mesaj.match(/\d+/); 
+                if (bulunanSayi) {
+                    let anaSayi = parseInt(bulunanSayi[0]);
+                    if (anaSayi >= 1 && anaSayi <= 5000) {
+                        botCevabi = "👨‍🏫 'Harika! Bugün seninle **" + anaSayi + "'ler Çarpım Tablosunu** öğreniyoruz dostum. İşte senin için siber ders listesi:<br><br>";
+                        for (let i = 1; i <= 10; i++) {
+                            let tabloSonucu = anaSayi * i;
+                            botCevabi += "✨ " + anaSayi + " x " + i + " = **" + tabloSonucu + "**<br>";
+                        }
+                        botCevabi += "<br>Çarpma işleminin mantığı, sayıları ardı ardına eklemektir. Harika gidiyorsun!'";
+                    }
+                }
+            }
+
+            // --- B. HER ÇEŞİT X VE ÇARPMA SORULARI HESAPLAYICI ---
+            if (botCevabi === "" && (mesaj.includes("x") || mesaj.includes("*") || mesaj.includes("çarpı"))) {
+                let temizIslem = mesaj
+                    .replace(/çarpı/g, "*")
+                    .replace(/x/g, "*")
+                    .replace(/nedir/g, "")
+                    .replace(/kaç/g, "")
+                    .replace(/sonucu/g, "")
+                    .replace(/\?/g, "")
+                    .trim();
+
+                let sayilar = temizIslem.split("*");
+                if (sayilar.length === 2) {
+                    let sayi1 = parseInt(sayilar[0]);
+                    let sayi2 = parseInt(sayilar[1]);
+
+                    if (!isNaN(sayi1) && !isNaN(sayi2)) {
+                        if (sayi1 >= 1 && sayi1 <= 5000 && sayi2 >= 1 && sayi2 <= 10000) {
+                            let sonuc = sayi1 * sayi2;
+                            let ogreticiMesajlar = [
+                                "🤖 'Harika bir matematik sorusu! " + sayi1 + " ile " + sayi2 + " sayısını çarptığımızda, bu sayıların siber bağından tam **" + sonuc + "** sonucunu elde ederiz.'",
+                                "✨ 'Hemen siber işlemcilerimde hesapladım! " + sayi1 + " x " + sayi2 + " işleminin sonucu **" + sonuc + "** eder. Harika bir mantık değil mi?'",
+                                "⚡ 'İşte senin için öğretici siber analiz: Girdiğin " + sayi1 + " ve " + sayi2 + " sayılarının çarpımı tam olarak **" + sonuc + "** yapıyor!'"
+                            ];
+                            botCevabi = ogreticiMesajlar[Math.floor(Math.random() * ogreticiMesajlar.length)];
+                        } else {
+                            botCevabi = "⚠️ 'Siber limitlerimizin dışına çıktık dostum! Lütfen 1x1 ile 5.000x10.000 arasında sayılar yaz.'";
+                        }
+                    }
+                }
+            }
+            
+            // --- C. DİĞER SÖZEL ÖĞRETİLEN CÜMLELER ---
+            if (botCevabi === "") {
+                if (mesaj === "selam" || mesaj === "merhaba" || mesaj === "sa") {
+                    botCevabi = "🤖 'Selam dostum! cebarniNazmi siber çekirdeği aktif. Bugün hangi matematik bilmecesini veya kodu çözeceğiz?'";
+                } 
+                else if (mesaj.includes("nasılsın") || mesaj.includes("durum ne")) {
+                    botCevabi = "⚡ 'Harikayım! Kendi içimde %100 siber enerjiyle doluyum. Senin için fırtına gibi hesaplamalar yapmaya hazırım!'";
+                } 
+                else if (mesaj.includes("ertürk") || mesaj.includes("bucket world")) {
+                    botCevabi = "🌍 'Ertürk simülasyonu aktif! Bakanlıklar kuruldu, siber ekosistem tıkır tıkır çalışıyor dostum!'";
+                }
+                else if (mesaj.includes("venya")) {
+                    botCevabi = "🪐 'Venya kayalık gezegeni yörüngede! Uzay simülasyonu verileri başarıyla yüklendi.'";
+                }
+                else {
+                    botCevabi = "🤔 '" + kullaniciMesaji + "' komutunu siber veritabanımda aratıyorum... Bunu yerel hafızama hemen kaydettim!";
+                }
+            }
+
+            setTimeout(function() {
+                mesajiEkranaEkle(botCevabi, "bot");
+            }, 300);
+        }
+
+        // ==================== 4. ANA TETİKLEYİCİLER VE GÖNDERME KONTROLÜ ====================
+        function butondanGonder() {
+            const kutu = document.getElementById('mesajKutusu');
+            if (kutu) {
+                let yazilanYazi = kutu.value;
+                if (yazilanYazi.trim() !== "") {
+                    mesajiEkranaEkle(yazilanYazi, "kullanici");
+                    cebarniNazmiCevapVer(yazilanYazi);
+                    kutu.value = '';
+                }
+            }
+        }
+
+        // Klavye dinleyicisini sayfa yüklenir yüklenir bağlayan güvenli yapı
+        window.onload = function() {
+            const kutu = document.getElementById('mesajKutusu');
+            if (kutu) {
+                kutu.addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') {
+                        butondanGonder();
+                    }
+                });
+            }
+        };
+
+        function tıklandı(butonIsmi) {
+            alert(butonIsmi + " simgesi aktif! Sistem optimizasyonu tamamlandı.");
+        }
+</script>
+    <script>function cebarniNazmiCevapVer(kullaniciMesaji) {
+    let mesaj = kullaniciMesaji.toLowerCase().trim();
+    let botCevabi = "";
+
+    // A. "5 çarpım tablosunu öğret" kalıbını yakalar
+    if (mesaj.includes("tablo") || mesaj.includes("öğret") || mesaj.includes("ler") || mesaj.includes("lar")) {
+        let bulunanSayi = mesaj.match(/\d+/); 
+        if (bulunanSayi) {
+            let anaSayi = parseInt(bulunanSayi[0]);
+            if (anaSayi >= 1 && anaSayi <= 5000) {
+                botCevabi = "👨‍🏫 'Harika! Bugün seninle **" + anaSayi + "'ler Çarpım Tablosunu** öğreniyoruz dostum. İşte senin için siber ders listesi:<br><br>";
+                for (let i = 1; i <= 10; i++) {
+                    botCevabi += "✨ " + anaSayi + " x " + i + " = **" + (anaSayi * i) + "**<br>";
+                }
+                botCevabi += "<br>Çarpma işleminin mantığı, sayıları ardı ardına eklemektir. Harika gidiyorsun!'";
+            }
+        }
+    }
+
+    // B. "1x1 kaç", "1x1 nedir", "1x1 sonucu nedir?" kalıplarını yakalar
+    if (botCevabi === "" && (mesaj.includes("x") || mesaj.includes("*") || mesaj.includes("çarpı"))) {
+        let temizIslem = mesaj
+            .replace(/çarpı/g, "*").replace(/x/g, "*")
+            .replace(/nedir/g, "").replace(/kaç/g, "")
+            .replace(/sonucu/g, "").replace(/\?/g, "")
+            .trim();
+
+        let sayilar = temizIslem.split("*");
+        if (sayilar.length === 2) {
+            let sayi1 = parseInt(sayilar[0]);
+            let sayi2 = parseInt(sayilar[1]);
+
+            if (!isNaN(sayi1) && !isNaN(sayi2)) {
+                if (sayi1 >= 1 && sayi1 <= 5000 && sayi2 >= 1 && sayi2 <= 10000) {
+                    let sonuc = sayi1 * sayi2;
+                    botCevabi = "🤖 'Harika bir matematik sorusu! " + sayi1 + " ile " + sayi2 + " sayısını çarptığımızda, bu sayıların siber bağından tam **" + sonuc + "** sonucunu elde ederiz dostum.'";
+                } else {
+                    botCevabi = "⚠️ 'Siber limitlerimizin dışına çıktık dostum! Lütfen 1x1 ile 5.000x10.000 arasında sayılar yaz.'";
+                }
+            }
+        }
+    }
+    
+    // C. Normal selamlaşmalar
+    if (botCevabi === "") {
+        if (mesaj === "selam" || mesaj === "merhaba") {
+            botCevabi = "🤖 'Selam dostum! cebarniNazmi siber çekirdeği aktif. Bugün hangi matematik bilmecesini çözeceğiz?'";
+        } else {
+            botCevabi = "🤔 '" + kullaniciMesaji + "' komutunu siber veritabanıma kaydettim!";
+        }
+    }
+
+    // Cevabı ekrana gönderir
+    setTimeout(function() {
+        mesajiEkranaEkle(botCevabi, "bot");
+    }, 300);
+}
+</script>
+    <script>// Menü ikonuna basınca tüm konuşmaları telefon hafızasına mühürleyen kod
+function sohbetiKaydet() {
+    let sohbetAlani = document.getElementById("sohbetAkisi");
+    if (sohbetAlani && sohbetAlani.innerHTML.trim() !== "") {
+        localStorage.setItem("cebarniSohbetYedek", sohbetAlani.innerHTML);
+        alert("💾 Harika! Tüm siber sohbet geçmişi menü ikonuyla hafızaya mühürlendi dostum!");
+    } else {
+        alert("🤔 Henüz ekranda kaydedilecek bir konuşma akışı yok!");
+    }
+}
+</script>
+    
+</body>
+</html>
